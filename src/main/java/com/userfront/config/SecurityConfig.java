@@ -49,7 +49,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated();
 
         http
-                .csrf().ignoringAntMatchers("/console/**").and()
+                .csrf().ignoringAntMatchers("/console/**", "/api/**").and()
                 .cors().disable()
                 .formLogin().failureUrl("/index?error").defaultSuccessUrl("/userFront").loginPage("/index").permitAll()
                 .and()

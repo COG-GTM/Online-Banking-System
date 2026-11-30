@@ -19,7 +19,7 @@ public class EricaIntentMatcher {
             return new Match(EricaIntent.PII_BLOCKED, "GUARDRAIL_PII_IN_INPUT");
         }
         String t = text.toLowerCase(Locale.US);
-        if (t.contains("unlock") && t.contains("card")) {
+        if ((t.contains("unlock") || t.contains("unfreeze")) && t.contains("card")) {
             return keyword(EricaIntent.UNLOCK_CARD);
         }
         if ((t.contains("lock") || t.contains("freeze")) && t.contains("card")) {

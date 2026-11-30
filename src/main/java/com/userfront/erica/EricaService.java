@@ -66,7 +66,7 @@ public class EricaService {
         proactive.setLatencyMs(System.currentTimeMillis() - start);
         audit.publish(proactive);
 
-        return new EricaInsightsResponse(correlationId, greeting(user), insights);
+        return new EricaInsightsResponse(correlationId, audit.stateKey(user.getUsername()), greeting(user), insights);
     }
 
     public EricaReply respond(User user, String sessionId, String text) {
@@ -77,7 +77,9 @@ public class EricaService {
         EricaIntent intent = match.getIntent();
 
         EricaAuditEvent classification = audit.newEvent("intent_classification", intent, correlationId, user.getUsername(), sessionId);
-        classification.setInputHash(audit.hashInput(text));
+        if (intent != EricaIntent.PII_BLOCKED) {
+            classification.setInputHash(audit.hashInput(text));
+        }
         classification.setInputRedacted(audit.redact(text, sensitive));
         classification.setRationaleCodes(match.getRationaleCode());
         classification.setOutcome("SUCCESS");
@@ -116,38 +118,35 @@ public class EricaService {
             response.setLatencyMs(System.currentTimeMillis() - start);
             audit.publish(response);
 
-            if (reply.getAction() != null) {
-                EricaAuditEvent staged = audit.newEvent("transaction_staged", intent, correlationId, user.getUsername(), sessionId);
-                staged.setParentEventId(response.getEventId());
-                staged.setOutputRedacted("action=" + reply.getAction().getType() + ";awaiting_customer_confirmation");
-                staged.setCustomerImpact("account_change");
-                staged.setHumanOversightRequired(true);
-                staged.setOutcome("STAGED");
-                audit.publishOrFail(staged);
-            }
+            stage(user, sessionId, correlationId, intent, response.getEventId(), reply);
         }
         reply.setCorrelationId(correlationId);
         return reply;
     }
 
-    /** Locks or unlocks the card. The audit write happens first and the change does not run if it fails. */
-    public EricaReply setCardLocked(User user, String sessionId, boolean lock) {
-        String correlationId = EricaAuditService.newCorrelationId();
+    /**
+     * Locks or unlocks the card for a staged action the customer confirmed. The AUTHORIZED audit write
+     * happens first and the change does not run if it fails; EXECUTED or ERROR is recorded after.
+     */
+    public EricaReply setCardLocked(User user, String sessionId, EricaPendingAction pending) {
+        String correlationId = pending.getCorrelationId();
         long start = System.currentTimeMillis();
+        boolean lock = "LOCK_CARD".equals(pending.getType());
         EricaIntent intent = lock ? EricaIntent.LOCK_CARD : EricaIntent.UNLOCK_CARD;
-        EricaAuditEvent executed = audit.newEvent("transaction_executed", intent, correlationId, user.getUsername(), sessionId);
-        executed.setOutputRedacted("action=" + intent.name() + ";customer_confirmed=true");
-        executed.setRationaleCodes("CUSTOMER_CONFIRMED");
-        executed.setCustomerImpact("account_change");
-        executed.setOutcome("EXECUTED");
-        audit.publishOrFail(executed);
+        EricaAuditEvent authorized = audit.newEvent("transaction_executed", intent, correlationId, user.getUsername(), sessionId);
+        authorized.setParentEventId(pending.getConfirmationId());
+        authorized.setOutputRedacted("action=" + intent.name() + ";customer_confirmed=true");
+        authorized.setRationaleCodes("CUSTOMER_CONFIRMED");
+        authorized.setCustomerImpact("account_change");
+        authorized.setOutcome("AUTHORIZED");
+        audit.publishOrFail(authorized);
 
         DebitCard card;
         try {
             card = debitCardService.setLocked(user, lock);
         } catch (RuntimeException e) {
             EricaAuditEvent failed = audit.newEvent("transaction_executed", intent, correlationId, user.getUsername(), sessionId);
-            failed.setParentEventId(executed.getEventId());
+            failed.setParentEventId(authorized.getEventId());
             failed.setCustomerImpact("account_change");
             failed.setOutcome("ERROR");
             failed.setError(e.getClass().getSimpleName());
@@ -155,6 +154,14 @@ public class EricaService {
             audit.publish(failed);
             throw e;
         }
+
+        EricaAuditEvent executed = audit.newEvent("transaction_executed", intent, correlationId, user.getUsername(), sessionId);
+        executed.setParentEventId(authorized.getEventId());
+        executed.setOutputRedacted("action=" + intent.name() + ";card_locked=" + card.isLocked());
+        executed.setCustomerImpact("account_change");
+        executed.setOutcome("EXECUTED");
+        executed.setLatencyMs(System.currentTimeMillis() - start);
+        audit.publish(executed);
 
         EricaReply reply = new EricaReply(intent);
         if (lock) {
@@ -166,7 +173,23 @@ public class EricaService {
         }
         reply.chips("Routing number", "Pay a bill");
         reply.setCorrelationId(correlationId);
+        stage(user, sessionId, correlationId, intent, executed.getEventId(), reply);
         return reply;
+    }
+
+    /** Records a card action offered to the customer; its event id is the one-time confirmation id. */
+    private void stage(User user, String sessionId, String correlationId, EricaIntent intent, String parentEventId, EricaReply reply) {
+        if (reply.getAction() == null) {
+            return;
+        }
+        EricaAuditEvent staged = audit.newEvent("transaction_staged", intent, correlationId, user.getUsername(), sessionId);
+        staged.setParentEventId(parentEventId);
+        staged.setOutputRedacted("action=" + reply.getAction().getType() + ";awaiting_customer_confirmation");
+        staged.setCustomerImpact("account_change");
+        staged.setHumanOversightRequired(true);
+        staged.setOutcome("STAGED");
+        audit.publishOrFail(staged);
+        reply.getAction().setConfirmationId(staged.getEventId());
     }
 
     private EricaReply build(User user, EricaIntent intent) {
@@ -212,7 +235,7 @@ public class EricaService {
                 if (!due.isEmpty()) {
                     r.say(describeBill(due.get(0), money));
                 }
-                r.setLink(new EricaReply.Link("Pay a bill", "/transfer/toSomeoneElse"));
+                payLink(user, r);
                 return r.chips("Bill reminders", "Spend Path");
             }
             case SPEND_PATH: {
@@ -247,7 +270,7 @@ public class EricaService {
                 for (Bill b : due) {
                     r.say(describeBill(b, money));
                 }
-                r.setLink(new EricaReply.Link("Pay a bill", "/transfer/toSomeoneElse"));
+                payLink(user, r);
                 return r.chips("Pay a bill", "Spend Path");
             }
             case BALANCE: {
@@ -279,6 +302,15 @@ public class EricaService {
         return new EricaReply.Action("UNLOCK_CARD", "Unlock my card",
                 "Unlock your debit card ending in " + card.getLastFour() + "? ATM withdrawals and purchases will work again.",
                 "Unlock card ending in " + card.getLastFour());
+    }
+
+    private static void payLink(User user, EricaReply reply) {
+        if (user.getRecipientList() == null || user.getRecipientList().isEmpty()) {
+            reply.say("First, add the company or person you're paying as a payee.");
+            reply.setLink(new EricaReply.Link("Add a payee", "/transfer/recipient"));
+        } else {
+            reply.setLink(new EricaReply.Link("Pay a bill", "/transfer/toSomeoneElse"));
+        }
     }
 
     private String describeBill(Bill bill, NumberFormat money) {

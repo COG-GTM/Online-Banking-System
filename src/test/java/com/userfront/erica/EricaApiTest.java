@@ -93,6 +93,10 @@ class EricaApiTest {
         return objectMapper.readTree(json);
     }
 
+    private static String confirmBody(String confirmationId) {
+        return "{\"confirmed\":true,\"confirmationId\":\"" + confirmationId + "\"}";
+    }
+
     private List<String> actionTypes(String correlationId) {
         return auditEventDao.findByCorrelationIdOrderByTimestampAsc(correlationId).stream()
                 .map(EricaAuditEvent::getActionType).collect(Collectors.toList());
@@ -143,6 +147,7 @@ class EricaApiTest {
         String json = mockMvc.perform(get("/erica/insights").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.greeting", containsString("Avery")))
+                .andExpect(jsonPath("$.stateKey").isNotEmpty())
                 .andExpect(jsonPath("$.insights[*].intent", hasItem("SUBSCRIPTIONS")))
                 .andExpect(jsonPath("$.insights[*].intent", hasItem("SPEND_PATH")))
                 .andExpect(jsonPath("$.insights[*].intent", hasItem("BILL_REMINDERS")))
@@ -179,32 +184,50 @@ class EricaApiTest {
         assertThat(reply.get("action").get("confirmLabel").asText()).isEqualTo("Lock card ending in " + lastFour);
         assertThat(reply.get("quickReplies").toString()).contains("Routing number", "Pay a bill");
         assertThat(debitCardDao.findByUser(user).isLocked()).isFalse();
-        assertThat(actionTypes(reply.get("correlationId").asText()))
+        String correlationId = reply.get("correlationId").asText();
+        assertThat(actionTypes(correlationId))
                 .containsExactly("intent_classification", "data_retrieval", "response_generation", "transaction_staged");
+        String confirmLock = confirmBody(reply.get("action").get("confirmationId").asText());
 
         mockMvc.perform(post("/erica/card/lock").session(session)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"confirmed\":true}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmLock))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/erica/card/lock").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/erica/card/lock").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmBody("not-the-staged-id")))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/erica/card/unlock").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmLock))
+                .andExpect(status().isConflict());
         assertThat(debitCardDao.findByUser(user).isLocked()).isFalse();
 
         String json = mockMvc.perform(post("/erica/card/lock").session(session).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"confirmed\":true}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmLock))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages[0]", startsWith("Done. Your debit card ending in " + lastFour + " is locked.")))
                 .andExpect(jsonPath("$.action.type").value("UNLOCK_CARD"))
                 .andReturn().getResponse().getContentAsString();
         assertThat(debitCardDao.findByUser(user).isLocked()).isTrue();
-        assertThat(actionTypes(objectMapper.readTree(json).get("correlationId").asText()))
-                .containsExactly("transaction_executed");
+        JsonNode locked = objectMapper.readTree(json);
+        assertThat(locked.get("correlationId").asText()).isEqualTo(correlationId);
+        assertThat(actionTypes(correlationId)).containsExactly("intent_classification", "data_retrieval",
+                "response_generation", "transaction_staged", "transaction_executed", "transaction_executed", "transaction_staged");
+        assertThat(auditEventDao.findByCorrelationIdOrderByTimestampAsc(correlationId).stream()
+                .map(EricaAuditEvent::getOutcome).collect(Collectors.toList()))
+                .containsExactly("SUCCESS", "SUCCESS", "SUCCESS", "STAGED", "AUTHORIZED", "EXECUTED", "STAGED");
+
+        mockMvc.perform(post("/erica/card/lock").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmLock))
+                .andExpect(status().isConflict());
 
         String other = signUp();
         assertThat(debitCardDao.findByUser(userDao.findByUsername(other)).isLocked()).isFalse();
 
         mockMvc.perform(post("/erica/card/unlock").session(session).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"confirmed\":true}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(locked.get("action").get("confirmationId").asText())))
                 .andExpect(status().isOk());
         assertThat(debitCardDao.findByUser(user).isLocked()).isFalse();
     }
@@ -217,7 +240,8 @@ class EricaApiTest {
         assertThat(routing.get("messages").get(0).asText()).isEqualTo("The routing number for your checking account is 026009593.");
 
         JsonNode pay = ask(session, "Pay a bill");
-        assertThat(pay.get("link").get("href").asText()).isEqualTo("/transfer/toSomeoneElse");
+        assertThat(pay.get("link").get("href").asText()).isEqualTo("/transfer/recipient");
+        assertThat(pay.get("link").get("label").asText()).isEqualTo("Add a payee");
 
         JsonNode fallback = ask(session, "book me a flight to Paris");
         assertThat(fallback.get("intent").asText()).isEqualTo("FALLBACK");
@@ -246,8 +270,10 @@ class EricaApiTest {
             assertThat(e.getSchemaVersion()).isEqualTo("1.0");
         }
         EricaAuditEvent classification = auditEventDao.findByCorrelationIdOrderByTimestampAsc(correlationId).get(0);
-        assertThat(classification.getInputHash()).hasSize(64);
+        assertThat(classification.getInputHash()).isNull();
         assertThat(classification.getInputRedacted()).contains("[NUMBER]");
+        String helpCorrelation = ask(session, "help").get("correlationId").asText();
+        assertThat(auditEventDao.findByCorrelationIdOrderByTimestampAsc(helpCorrelation).get(0).getInputHash()).hasSize(64);
     }
 
     @Test
@@ -263,5 +289,12 @@ class EricaApiTest {
         mockMvc.perform(post("/erica/messages").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"" + longText + "\"}"))
                 .andExpect(status().isBadRequest());
+        StringBuilder hugeText = new StringBuilder();
+        for (int i = 0; i < 5000; i++) {
+            hugeText.append('a');
+        }
+        mockMvc.perform(post("/erica/messages").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"" + hugeText + "\"}"))
+                .andExpect(status().isPayloadTooLarge());
     }
 }

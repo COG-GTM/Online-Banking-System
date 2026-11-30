@@ -15,7 +15,7 @@
 
     var csrfHeader = root.getAttribute('data-csrf-header');
     var csrfToken = root.getAttribute('data-csrf-token');
-    var SEEN_KEY = 'erica.seenInsights', NUDGE_KEY = 'erica.nudgeDismissed';
+    var stateKey = '';
     var INSIGHT_QUESTIONS = {
         SUBSCRIPTIONS: 'Show my subscriptions and recurring charges',
         SPEND_PATH: 'Show my Spend Path',
@@ -51,7 +51,10 @@
         return node;
     }
 
-    function storage(key, value) {
+    // Tab storage is scoped to the signed-in customer and holds only a hash, never insight text.
+    function storage(name, value) {
+        if (!stateKey) { return null; }
+        var key = 'erica.' + stateKey + '.' + name;
         try {
             if (value === undefined) { return window.sessionStorage.getItem(key); }
             window.sessionStorage.setItem(key, value);
@@ -67,7 +70,7 @@
             badge.hidden = false;
             launcher.setAttribute('aria-label', 'Open Erica, your virtual financial assistant, '
                 + count + (count === 1 ? ' new insight' : ' new insights'));
-            if (!storage(NUDGE_KEY)) { nudge.hidden = false; }
+            if (!storage('nudgeDismissed')) { nudge.hidden = false; }
         } else {
             badge.hidden = true;
             nudge.hidden = true;
@@ -82,7 +85,7 @@
         root.classList.add('erica-open');
         launcher.setAttribute('aria-expanded', 'true');
         launcher.setAttribute('aria-label', 'Minimize Erica');
-        storage(SEEN_KEY, insightSignature);
+        storage('seen', insightSignature);
         setTimeout(function () { $('erica-title').focus(); }, 0);
     }
 
@@ -106,7 +109,7 @@
     $('erica-nudge-open').addEventListener('click', open);
     $('erica-nudge-dismiss').addEventListener('click', function () {
         nudge.hidden = true;
-        storage(NUDGE_KEY, '1');
+        storage('nudgeDismissed', '1');
         launcher.focus();
     });
     expand.addEventListener('click', function () {
@@ -149,7 +152,8 @@
             var text = el('div', 'erica-insight-text');
             text.appendChild(el('h3', 'erica-insight-title', insight.title));
             text.appendChild(el('p', 'erica-insight-detail', insight.detail));
-            var view = el('button', 'erica-insight-view', 'VIEW');
+            var view = el('button', 'erica-insight-view', 'View');
+            view.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>');
             view.type = 'button';
             view.setAttribute('aria-label', 'View ' + insight.title);
             view.addEventListener('click', function () { ask(INSIGHT_QUESTIONS[insight.intent] || insight.title); });
@@ -157,9 +161,16 @@
             li.appendChild(view);
             insightsList.appendChild(li);
         });
-        insightSignature = insights.map(function (i) { return i.intent + ':' + i.detail; }).join('|');
-        var seen = storage(SEEN_KEY);
+        stateKey = data.stateKey || '';
+        insightSignature = hash(insights.map(function (i) { return i.intent + ':' + i.detail; }).join('|'));
+        var seen = storage('seen');
         setUnread(seen === insightSignature ? 0 : insights.length);
+    }
+
+    function hash(text) {
+        var h = 5381;
+        for (var i = 0; i < text.length; i++) { h = ((h << 5) + h + text.charCodeAt(i)) | 0; }
+        return (h >>> 0).toString(36);
     }
 
     /* ---------- E3 conversation ---------- */
@@ -167,6 +178,13 @@
     function addMessage(who, lines, reply) {
         var li = el('li', 'erica-msg erica-msg--' + who);
         li.appendChild(el('span', 'erica-sr-only', who === 'customer' ? 'You said: ' : 'Erica said: '));
+        if (who === 'erica') {
+            var from = el('span', 'erica-msg-from');
+            from.setAttribute('aria-hidden', 'true');
+            from.appendChild(el('span', 'erica-mark', 'e'));
+            from.appendChild(document.createTextNode('Erica'));
+            li.appendChild(from);
+        }
         lines.forEach(function (line) { li.appendChild(el('p', null, line)); });
         if (reply && reply.link) {
             var p = el('p');
@@ -214,6 +232,7 @@
         setTyping(false);
         addMessage('erica', reply.messages || [], reply);
         renderChips(reply.quickReplies);
+        body.scrollTop = body.scrollHeight;
     }
 
     function handleError(err) {
@@ -273,12 +292,13 @@
     $('erica-confirm-no').addEventListener('click', cancelConfirm);
     confirmYes.addEventListener('click', function () {
         if (!pendingAction || busy) { return; }
-        var url = pendingAction.type === 'LOCK_CARD' ? '/erica/card/lock' : '/erica/card/unlock';
+        var action = pendingAction;
+        var url = action.type === 'LOCK_CARD' ? '/erica/card/lock' : '/erica/card/unlock';
         hideConfirm();
         if (actionTrigger) { actionTrigger.disabled = true; }
         busy = true;
         setTyping(true);
-        request('POST', url, { confirmed: true })
+        request('POST', url, { confirmed: true, confirmationId: action.confirmationId })
             .then(handleReply, function (err) {
                 if (actionTrigger) { actionTrigger.disabled = false; }
                 handleError(err);

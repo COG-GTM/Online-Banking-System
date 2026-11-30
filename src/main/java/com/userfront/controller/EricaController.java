@@ -2,6 +2,7 @@ package com.userfront.controller;
 
 import java.security.Principal;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import javax.servlet.http.HttpSession;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.userfront.domain.User;
 import com.userfront.erica.EricaAuditUnavailableException;
 import com.userfront.erica.EricaInsightsResponse;
+import com.userfront.erica.EricaPendingAction;
 import com.userfront.erica.EricaReply;
 import com.userfront.erica.EricaService;
 import com.userfront.service.UserService;
@@ -27,6 +29,7 @@ import com.userfront.service.UserService;
 public class EricaController {
 
     private static final int MAX_MESSAGE_LENGTH = 500;
+    private static final String PENDING_ACTIONS = "erica.pendingActions";
 
     private final EricaService ericaService;
     private final UserService userService;
@@ -41,23 +44,29 @@ public class EricaController {
         return ericaService.insights(currentUser(principal), session.getId());
     }
 
-    @PostMapping("/messages")
-    public ResponseEntity<?> message(@RequestBody Map<String, String> body, Principal principal, HttpSession session) {
-        String text = body.get("text");
+    @PostMapping(value = "/messages")
+    public ResponseEntity<?> message(@RequestBody Map<String, Object> body,
+                                     Principal principal, HttpSession session) {
+        Object raw = body.get("text");
+        String text = raw instanceof String ? (String) raw : null;
         if (text == null || text.trim().isEmpty() || text.length() > MAX_MESSAGE_LENGTH) {
             return ResponseEntity.badRequest().body(error("Message must be 1 to " + MAX_MESSAGE_LENGTH + " characters."));
         }
-        return ResponseEntity.ok(ericaService.respond(currentUser(principal), session.getId(), text.trim()));
+        EricaReply reply = ericaService.respond(currentUser(principal), session.getId(), text.trim());
+        remember(session, reply);
+        return ResponseEntity.ok(reply);
     }
 
-    @PostMapping("/card/lock")
-    public ResponseEntity<?> lockCard(@RequestBody Map<String, Object> body, Principal principal, HttpSession session) {
-        return changeLock(body, principal, session, true);
+    @PostMapping(value = "/card/lock")
+    public ResponseEntity<?> lockCard(@RequestBody Map<String, Object> body,
+                                      Principal principal, HttpSession session) {
+        return changeLock(body, principal, session, "LOCK_CARD");
     }
 
-    @PostMapping("/card/unlock")
-    public ResponseEntity<?> unlockCard(@RequestBody Map<String, Object> body, Principal principal, HttpSession session) {
-        return changeLock(body, principal, session, false);
+    @PostMapping(value = "/card/unlock")
+    public ResponseEntity<?> unlockCard(@RequestBody Map<String, Object> body,
+                                        Principal principal, HttpSession session) {
+        return changeLock(body, principal, session, "UNLOCK_CARD");
     }
 
     @ExceptionHandler(EricaAuditUnavailableException.class)
@@ -66,12 +75,36 @@ public class EricaController {
                 .body(error("Erica can't make that change right now. Please try again later."));
     }
 
-    private ResponseEntity<?> changeLock(Map<String, Object> body, Principal principal, HttpSession session, boolean lock) {
+    private ResponseEntity<?> changeLock(Map<String, Object> body, Principal principal, HttpSession session, String type) {
         if (!Boolean.TRUE.equals(body.get("confirmed"))) {
             return ResponseEntity.badRequest().body(error("Please confirm this change."));
         }
-        EricaReply reply = ericaService.setCardLocked(currentUser(principal), session.getId(), lock);
+        Map<String, EricaPendingAction> pending = pendingActions(session);
+        EricaPendingAction action = pending.get(type);
+        if (action == null || !action.getConfirmationId().equals(body.get("confirmationId"))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(error("That request has expired. Please ask Erica again."));
+        }
+        pending.clear();
+        session.setAttribute(PENDING_ACTIONS, pending);
+        EricaReply reply = ericaService.setCardLocked(currentUser(principal), session.getId(), action);
+        remember(session, reply);
         return ResponseEntity.ok(reply);
+    }
+
+    private void remember(HttpSession session, EricaReply reply) {
+        if (reply.getAction() != null && reply.getAction().getConfirmationId() != null) {
+            Map<String, EricaPendingAction> pending = pendingActions(session);
+            pending.put(reply.getAction().getType(), new EricaPendingAction(reply.getAction().getType(),
+                    reply.getAction().getConfirmationId(), reply.getCorrelationId()));
+            session.setAttribute(PENDING_ACTIONS, pending);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, EricaPendingAction> pendingActions(HttpSession session) {
+        Object value = session.getAttribute(PENDING_ACTIONS);
+        return value instanceof Map ? (Map<String, EricaPendingAction>) value : new HashMap<String, EricaPendingAction>();
     }
 
     private User currentUser(Principal principal) {

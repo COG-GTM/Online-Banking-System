@@ -1,5 +1,7 @@
 package com.userfront.erica;
 
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.Collection;
 import java.util.Date;
 import java.util.UUID;
@@ -8,14 +10,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.userfront.dao.EricaAuditEventDao;
 import com.userfront.domain.EricaAuditEvent;
 
 /**
- * Writes Responsible AI audit events for Erica.
+ * Writes Responsible AI audit events for Erica, each in its own committed transaction.
  * TODO(RAI): bind to the bank's sanctioned audit sink; the erica_audit_event table is the interim append-only store.
  */
 @Service
@@ -27,15 +30,26 @@ public class EricaAuditService {
     private static final Logger LOG = LoggerFactory.getLogger(EricaAuditService.class);
 
     private final EricaAuditEventDao auditEventDao;
-    private final String salt;
+    private final TransactionTemplate auditTransaction;
+    private final byte[] hashKey;
     private final String modelInventoryId;
 
     public EricaAuditService(EricaAuditEventDao auditEventDao,
-                             @Value("${erica.audit.hash-salt:erica-web}") String salt,
+                             PlatformTransactionManager transactionManager,
+                             @Value("${erica.audit.hash-key:}") String hashKey,
                              @Value("${erica.audit.model-inventory-id:TODO-RAI-MRM-INVENTORY-ID}") String modelInventoryId) {
         this.auditEventDao = auditEventDao;
-        this.salt = salt;
+        this.auditTransaction = new TransactionTemplate(transactionManager);
+        this.auditTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.modelInventoryId = modelInventoryId;
+        if (hashKey == null || hashKey.isEmpty()) {
+            LOG.warn("erica.audit.hash-key is not set; using a random per-process key, so audit references are not linkable across restarts");
+            byte[] random = new byte[32];
+            new SecureRandom().nextBytes(random);
+            this.hashKey = random;
+        } else {
+            this.hashKey = hashKey.getBytes(StandardCharsets.UTF_8);
+        }
     }
 
     public static String newCorrelationId() {
@@ -49,8 +63,8 @@ public class EricaAuditService {
         event.setSchemaVersion(SCHEMA_VERSION);
         event.setTimestamp(new Date());
         event.setCorrelationId(correlationId);
-        event.setCustomerRef(EricaRedactor.sha256(salt, username));
-        event.setSessionRef(EricaRedactor.sha256(salt, sessionId));
+        event.setCustomerRef(EricaRedactor.hmac(hashKey, "customer:" + username));
+        event.setSessionRef(EricaRedactor.hmac(hashKey, "session:" + sessionId));
         event.setChannel("web");
         event.setLocale("en-US");
         event.setActionType(actionType);
@@ -71,7 +85,11 @@ public class EricaAuditService {
     }
 
     public String hashInput(String text) {
-        return EricaRedactor.sha256(salt, text);
+        return EricaRedactor.hmac(hashKey, "input:" + text);
+    }
+
+    public String stateKey(String username) {
+        return EricaRedactor.hmac(hashKey, "state:" + username).substring(0, 16);
     }
 
     public String redact(String text, Collection<String> sensitiveTerms) {
@@ -79,10 +97,9 @@ public class EricaAuditService {
     }
 
     /** Financial and account-changing actions: the caller must not proceed if this throws. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void publishOrFail(EricaAuditEvent event) {
         try {
-            auditEventDao.save(event);
+            write(event);
         } catch (RuntimeException e) {
             LOG.error("RAI audit write failed for {} event {}; blocking action", event.getActionType(), event.getEventId());
             throw new EricaAuditUnavailableException("Erica audit sink unavailable", e);
@@ -90,12 +107,16 @@ public class EricaAuditService {
     }
 
     /** Informational actions: never block the customer, but alert loudly on failure. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void publish(EricaAuditEvent event) {
         try {
-            auditEventDao.save(event);
+            write(event);
         } catch (RuntimeException e) {
             LOG.error("ALERT: RAI audit write failed for {} event {}", event.getActionType(), event.getEventId());
         }
+    }
+
+    // The commit happens inside execute(), so commit-time failures reach the callers' catch blocks.
+    private void write(EricaAuditEvent event) {
+        auditTransaction.execute(status -> auditEventDao.save(event));
     }
 }

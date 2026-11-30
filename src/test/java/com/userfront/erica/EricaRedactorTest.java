@@ -17,8 +17,16 @@ class EricaRedactorTest {
     }
 
     @Test
-    void hashIsSaltedAndStable() {
-        assertThat(EricaRedactor.sha256("a", "user")).isEqualTo(EricaRedactor.sha256("a", "user"))
-                .isNotEqualTo(EricaRedactor.sha256("b", "user")).hasSize(64);
+    void removesStreetAddresses() {
+        String out = EricaRedactor.redact("send it to 12 Elm Street please", null);
+        assertThat(out).isEqualTo("send it to [ADDRESS] please");
     }
+
+    @Test
+    void hmacIsKeyedAndStable() {
+        byte[] key = "k1".getBytes();
+        assertThat(EricaRedactor.hmac(key, "user")).isEqualTo(EricaRedactor.hmac(key, "user"))
+                .isNotEqualTo(EricaRedactor.hmac("k2".getBytes(), "user")).hasSize(64);
+    }
+
 }

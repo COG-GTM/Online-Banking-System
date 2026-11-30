@@ -50,6 +50,7 @@ public class EricaReply {
         private final String label;
         private final String confirm;
         private final String confirmLabel;
+        private String confirmationId;
 
         public Action(String type, String label, String confirm, String confirmLabel) {
             this.type = type;
@@ -62,6 +63,8 @@ public class EricaReply {
         public String getLabel() { return label; }
         public String getConfirm() { return confirm; }
         public String getConfirmLabel() { return confirmLabel; }
+        public String getConfirmationId() { return confirmationId; }
+        public void setConfirmationId(String confirmationId) { this.confirmationId = confirmationId; }
     }
 
     public static class Link {

@@ -13,6 +13,7 @@ import java.time.Clock;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import com.userfront.dao.EricaAuditEventDao;
 import com.userfront.domain.EricaAuditEvent;
@@ -24,7 +25,7 @@ class EricaServiceFailClosedTest {
     void auditPublishOrFailThrowsWhenSinkIsDown() {
         EricaAuditEventDao dao = mock(EricaAuditEventDao.class);
         when(dao.save(any())).thenThrow(new DataAccessResourceFailureException("down"));
-        EricaAuditService audit = new EricaAuditService(dao, "salt", "MRM-TEST");
+        EricaAuditService audit = new EricaAuditService(dao, mock(PlatformTransactionManager.class), "test-key", "MRM-TEST");
         EricaAuditEvent event = audit.newEvent("transaction_executed", EricaIntent.LOCK_CARD, "c1", "u", "s");
 
         assertThatThrownBy(() -> audit.publishOrFail(event)).isInstanceOf(EricaAuditUnavailableException.class);
@@ -40,7 +41,7 @@ class EricaServiceFailClosedTest {
         EricaService service = new EricaService(new EricaIntentMatcher(), mock(EricaInsightService.class), cards,
                 audit, Clock.systemDefaultZone(), "026009593");
 
-        assertThatThrownBy(() -> service.setCardLocked(new User(), "session", true))
+        assertThatThrownBy(() -> service.setCardLocked(new User(), "session", new EricaPendingAction("LOCK_CARD", "staged-1", "c1")))
                 .isInstanceOf(EricaAuditUnavailableException.class);
         verify(cards, never()).setLocked(any(), anyBoolean());
     }

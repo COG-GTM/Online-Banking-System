@@ -14,6 +14,7 @@ class EricaIntentMatcherTest {
             "Lock my debit card, LOCK_CARD",
             "please freeze my card, LOCK_CARD",
             "Unlock my card, UNLOCK_CARD",
+            "please unfreeze my card, UNLOCK_CARD",
             "Routing number, ROUTING_NUMBER",
             "Pay a bill, PAY_BILL",
             "Show my bill reminders, BILL_REMINDERS",
