@@ -26,7 +26,9 @@ class EricaIntentMatcherTest {
             "my card is 4111 1111 1111 1111, PII_BLOCKED",
             "ssn 123-45-6789, PII_BLOCKED",
             "my number is 123.45.6789, PII_BLOCKED",
-            "my password is hunter2, PII_BLOCKED"
+            "my password is hunter2, PII_BLOCKED",
+            "my pin: 4821, PII_BLOCKED",
+            "I forgot my PIN so lock my card, LOCK_CARD"
     })
     void classifiesScriptedIntents(String text, EricaIntent expected) {
         assertThat(matcher.match(text).getIntent()).isEqualTo(expected);

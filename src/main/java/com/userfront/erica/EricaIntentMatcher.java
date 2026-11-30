@@ -11,7 +11,7 @@ public class EricaIntentMatcher {
 
     private static final Pattern SENSITIVE_NUMBER = Pattern.compile("\\b\\d{3}[-. /]\\d{2}[-. /]\\d{4}\\b|\\d(?:[ -./]?\\d){8,18}");
     private static final Pattern SECRET_KEYWORD = Pattern.compile(
-            "(?i)\\b(password|passcode|passwd|pin|cvv|cvc|security code|social security|ssn|one[- ]time code|otp)\\b");
+            "(?i)\\b(password|passcode|passwd|pin|cvv|cvc|security code|social security(?: number)?|ssn|one[- ]time code|otp)\\s*(?:is|was|=|:)\\s*\\S");
 
     public Match match(String text) {
         if (text == null || text.trim().isEmpty()) {

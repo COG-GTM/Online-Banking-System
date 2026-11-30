@@ -170,6 +170,7 @@
         });
         stateKey = data.stateKey || '';
         insightSignature = hash(insights.map(function (i) { return i.intent + ':' + i.detail; }).join('|'));
+        if (isOpen()) { storage('seen', insightSignature); }
         var seen = storage('seen');
         setUnread(seen === insightSignature ? 0 : insights.length);
     }
