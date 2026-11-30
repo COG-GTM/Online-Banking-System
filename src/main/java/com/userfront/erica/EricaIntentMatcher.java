@@ -9,13 +9,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class EricaIntentMatcher {
 
-    private static final Pattern SENSITIVE_NUMBER = Pattern.compile("\\b\\d{3}-\\d{2}-\\d{4}\\b|\\d(?:[ -]?\\d){8,18}");
+    private static final Pattern SENSITIVE_NUMBER = Pattern.compile("\\b\\d{3}[-. /]\\d{2}[-. /]\\d{4}\\b|\\d(?:[ -./]?\\d){8,18}");
+    private static final Pattern SECRET_KEYWORD = Pattern.compile(
+            "(?i)\\b(password|passcode|passwd|pin|cvv|cvc|security code|social security|ssn|one[- ]time code|otp)\\b");
 
     public Match match(String text) {
         if (text == null || text.trim().isEmpty()) {
             return new Match(EricaIntent.FALLBACK, "INPUT_EMPTY");
         }
-        if (SENSITIVE_NUMBER.matcher(text).find()) {
+        if (SENSITIVE_NUMBER.matcher(text).find() || SECRET_KEYWORD.matcher(text).find()) {
             return new Match(EricaIntent.PII_BLOCKED, "GUARDRAIL_PII_IN_INPUT");
         }
         String t = text.toLowerCase(Locale.US);

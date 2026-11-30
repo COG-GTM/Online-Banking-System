@@ -89,7 +89,7 @@ public class EricaService {
         EricaReply reply;
         if (intent == EricaIntent.PII_BLOCKED) {
             reply = new EricaReply(intent)
-                    .say("For your security, please don't type card, account or Social Security numbers here.")
+                    .say("For your security, please don't type passwords, PINs, or card, account or Social Security numbers here.")
                     .chips(DEFAULT_CHIPS);
             EricaAuditEvent block = audit.newEvent("guardrail_block", intent, correlationId, user.getUsername(), sessionId);
             block.setParentEventId(classification.getEventId());

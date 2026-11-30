@@ -38,6 +38,9 @@
                 throw new Error('Your session may have ended. Please refresh the page and sign in again.');
             }
             return res.json().catch(function () { return {}; }).then(function (data) {
+                if (res.status === 403) {
+                    throw new Error('Your session may have ended. Please refresh the page and sign in again.');
+                }
                 if (!res.ok) {
                     var err = new Error(data.error || 'Erica is unavailable right now. Please try again later.');
                     err.status = res.status;
@@ -233,6 +236,7 @@
     }
 
     function handleReply(reply) {
+        showConversation();
         setTyping(false);
         addMessage('erica', reply.messages || [], reply);
         renderChips(reply.quickReplies);
@@ -240,6 +244,7 @@
     }
 
     function handleError(err) {
+        showConversation();
         setTyping(false);
         addMessage('erica', [err.message]);
         alertRegion.textContent = err.message;
