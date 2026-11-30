@@ -17,6 +17,11 @@ class EricaRedactorTest {
     }
 
     @Test
+    void removesSpaceGroupedAmounts() {
+        assertThat(EricaRedactor.redact("move $1 234 567.89 now", null)).isEqualTo("move [AMOUNT] now");
+    }
+
+    @Test
     void removesStreetAddresses() {
         String out = EricaRedactor.redact("send it to 12 Elm Street please", null);
         assertThat(out).isEqualTo("send it to [ADDRESS] please");

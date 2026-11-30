@@ -76,6 +76,12 @@ public class EricaController {
                 .body(error("Erica can't make that change right now. Please try again later."));
     }
 
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<Map<String, String>> unexpectedError() {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(error("Something went wrong and Erica couldn't finish that. Please try again."));
+    }
+
     private ResponseEntity<?> changeLock(Map<String, Object> body, Principal principal, HttpSession session, String type) {
         if (!Boolean.TRUE.equals(body.get("confirmed"))) {
             return ResponseEntity.badRequest().body(error("Please confirm this change."));
@@ -89,14 +95,15 @@ public class EricaController {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body(error("That request has expired. Please ask Erica again."));
             }
-            Map<String, EricaPendingAction> previous = new HashMap<>(pending);
             pending.clear();
             session.setAttribute(PENDING_ACTIONS, pending);
             EricaReply reply;
             try {
                 reply = ericaService.setCardLocked(currentUser(principal), session.getId(), action);
             } catch (EricaAuditUnavailableException e) {
-                session.setAttribute(PENDING_ACTIONS, previous);
+                Map<String, EricaPendingAction> current = pendingActions(session);
+                current.putIfAbsent(type, action);
+                session.setAttribute(PENDING_ACTIONS, current);
                 throw e;
             }
             remember(session, principal, reply);

@@ -62,7 +62,7 @@ public class EricaService {
         proactive.setPromptTemplateVersion("1");
         proactive.setOutputRedacted(audit.redact(titles(insights), sensitiveTerms(user)));
         proactive.setRationaleCodes(codes.isEmpty() ? "NO_INSIGHTS" : String.join(",", codes));
-        proactive.setOutcome(insights.isEmpty() ? "NO_INSIGHTS" : "SHOWN");
+        proactive.setOutcome(insights.isEmpty() ? "NO_INSIGHTS" : "AVAILABLE");
         proactive.setLatencyMs(System.currentTimeMillis() - start);
         audit.publish(proactive);
 

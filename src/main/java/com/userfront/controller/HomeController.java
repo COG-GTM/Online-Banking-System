@@ -7,6 +7,8 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -46,6 +48,12 @@ public class HomeController {
         return "signup";
     }
 	
+	// Signup may only set profile fields, never ids, accounts or roles.
+	@InitBinder("user")
+	public void restrictSignupFields(WebDataBinder binder) {
+		binder.setAllowedFields("firstName", "lastName", "phone", "email", "username", "password");
+	}
+
 	@RequestMapping(value = "/signup", method = RequestMethod.POST)
     public String signupPost(@ModelAttribute("user") User user,  Model model) {
 

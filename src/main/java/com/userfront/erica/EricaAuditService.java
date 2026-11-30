@@ -5,6 +5,7 @@ import java.security.SecureRandom;
 import java.util.Collection;
 import java.util.Date;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +29,9 @@ public class EricaAuditService {
     public static final String DISCLOSURE = "ERICA_VIRTUAL_ASSISTANT_NOT_A_PERSON";
 
     private static final Logger LOG = LoggerFactory.getLogger(EricaAuditService.class);
+    private static final int MAX_INPUT_TEXT = 1000;
+    private static final int MAX_OUTPUT_TEXT = 2000;
+    private static final AtomicLong LAST_TIMESTAMP = new AtomicLong();
 
     private final EricaAuditEventDao auditEventDao;
     private final TransactionTemplate auditTransaction;
@@ -61,7 +65,7 @@ public class EricaAuditService {
         EricaAuditEvent event = new EricaAuditEvent();
         event.setEventId(UUID.randomUUID().toString());
         event.setSchemaVersion(SCHEMA_VERSION);
-        event.setTimestamp(new Date());
+        event.setTimestamp(new Date(nextTimestamp()));
         event.setCorrelationId(correlationId);
         event.setCustomerRef(EricaRedactor.hmac(hashKey, "customer:" + username));
         event.setSessionRef(EricaRedactor.hmac(hashKey, "session:" + sessionId));
@@ -115,8 +119,20 @@ public class EricaAuditService {
         }
     }
 
+    // Strictly increasing per process, so events in one request keep their order.
+    private static long nextTimestamp() {
+        long now = System.currentTimeMillis();
+        return LAST_TIMESTAMP.updateAndGet(last -> Math.max(now, last + 1));
+    }
+
+    private static String truncate(String text, int max) {
+        return text == null || text.length() <= max ? text : text.substring(0, max - 3) + "...";
+    }
+
     // The commit happens inside execute(), so commit-time failures reach the callers' catch blocks.
     private void write(EricaAuditEvent event) {
+        event.setInputRedacted(truncate(event.getInputRedacted(), MAX_INPUT_TEXT));
+        event.setOutputRedacted(truncate(event.getOutputRedacted(), MAX_OUTPUT_TEXT));
         auditTransaction.execute(status -> auditEventDao.save(event));
     }
 }
