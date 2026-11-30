@@ -12,8 +12,10 @@ import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.Index;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
+import javax.persistence.Table;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,6 +25,7 @@ import com.userfront.domain.security.Authority;
 import com.userfront.domain.security.UserRole;
 
 @Entity
+@Table(indexes = @Index(name = "idx_user_username", columnList = "username"))
 public class User implements UserDetails{
 
     @Id
