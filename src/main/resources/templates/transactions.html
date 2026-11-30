@@ -31,17 +31,17 @@
                     <div class="form-group col-md-2 col-sm-4">
                         <label for="account">Account</label>
                         <select class="form-control" id="account" name="account">
-                            <option value="All" th:selected="${#strings.isEmpty(filter.account) or filter.account == 'All'}">All accounts</option>
+                            <option value="All" th:selected="${#strings.isEmpty(filter.account) or #strings.equalsIgnoreCase(filter.account, 'All')}">All accounts</option>
                             <option th:each="a : ${accounts}" th:value="${a}" th:text="${a}"
-                                    th:selected="${a == filter.account}">Primary</option>
+                                    th:selected="${#strings.equalsIgnoreCase(a, filter.account)}">Primary</option>
                         </select>
                     </div>
                     <div class="form-group col-md-2 col-sm-4">
                         <label for="type">Type</label>
                         <select class="form-control" id="type" name="type">
-                            <option value="All" th:selected="${#strings.isEmpty(filter.type) or filter.type == 'All'}">All types</option>
+                            <option value="All" th:selected="${#strings.isEmpty(filter.type) or #strings.equalsIgnoreCase(filter.type, 'All')}">All types</option>
                             <option th:each="t : ${types}" th:value="${t}" th:text="${t}"
-                                    th:selected="${t == filter.type}">Account</option>
+                                    th:selected="${#strings.equalsIgnoreCase(t, filter.type)}">Account</option>
                         </select>
                     </div>
                     <div class="form-group col-md-2 col-sm-4">

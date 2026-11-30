@@ -97,6 +97,9 @@ class TransactionsPageTest {
                 .andExpect(model().attribute("transactions", hasSize(2)));
         mockMvc.perform(get("/transactions").session(session).param("type", "Transfer"))
                 .andExpect(model().attribute("transactions", hasSize(1)));
+        mockMvc.perform(get("/transactions").session(session).param("account", "savings"))
+                .andExpect(model().attribute("transactions", hasSize(2)))
+                .andExpect(content().string(containsString("<option value=\"Savings\" selected=\"selected\">")));
         mockMvc.perform(get("/transactions").session(session).param("minAmount", "100").param("maxAmount", "300"))
                 .andExpect(model().attribute("transactions", hasSize(1)));
         mockMvc.perform(get("/transactions").session(session).param("keyword", "DEPOSIT"))
