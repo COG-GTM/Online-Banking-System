@@ -33,6 +33,17 @@ class EricaServiceFailClosedTest {
     }
 
     @Test
+    void commitFailureAlsoBlocksTheAction() {
+        PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+        doThrow(new org.springframework.transaction.TransactionSystemException("commit failed")).when(txManager).commit(any());
+        EricaAuditService audit = new EricaAuditService(mock(EricaAuditEventDao.class), txManager, "test-key", "MRM-TEST");
+        EricaAuditEvent event = audit.newEvent("transaction_executed", EricaIntent.LOCK_CARD, "c1", "u", "s");
+
+        assertThatThrownBy(() -> audit.publishOrFail(event)).isInstanceOf(EricaAuditUnavailableException.class);
+        audit.publish(event);
+    }
+
+    @Test
     void cardIsNotLockedWhenAuditWriteFails() {
         EricaAuditService audit = mock(EricaAuditService.class);
         when(audit.newEvent(any(), any(), any(), any(), any())).thenReturn(new EricaAuditEvent());
@@ -41,7 +52,7 @@ class EricaServiceFailClosedTest {
         EricaService service = new EricaService(new EricaIntentMatcher(), mock(EricaInsightService.class), cards,
                 audit, Clock.systemDefaultZone(), "026009593");
 
-        assertThatThrownBy(() -> service.setCardLocked(new User(), "session", new EricaPendingAction("LOCK_CARD", "staged-1", "c1")))
+        assertThatThrownBy(() -> service.setCardLocked(new User(), "session", new EricaPendingAction("LOCK_CARD", "staged-1", "c1", "u")))
                 .isInstanceOf(EricaAuditUnavailableException.class);
         verify(cards, never()).setLocked(any(), anyBoolean());
     }

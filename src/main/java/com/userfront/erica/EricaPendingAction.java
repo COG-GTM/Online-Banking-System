@@ -10,8 +10,10 @@ public class EricaPendingAction implements Serializable {
     private final String type;
     private final String confirmationId;
     private final String correlationId;
+    private final String username;
 
-    public EricaPendingAction(String type, String confirmationId, String correlationId) {
+    public EricaPendingAction(String type, String confirmationId, String correlationId, String username) {
+        this.username = username;
         this.type = type;
         this.confirmationId = confirmationId;
         this.correlationId = correlationId;
@@ -20,4 +22,5 @@ public class EricaPendingAction implements Serializable {
     public String getType() { return type; }
     public String getConfirmationId() { return confirmationId; }
     public String getCorrelationId() { return correlationId; }
+    public String getUsername() { return username; }
 }

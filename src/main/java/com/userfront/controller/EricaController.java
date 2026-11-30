@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.WebUtils;
 
 import com.userfront.domain.User;
 import com.userfront.erica.EricaAuditUnavailableException;
@@ -53,7 +54,7 @@ public class EricaController {
             return ResponseEntity.badRequest().body(error("Message must be 1 to " + MAX_MESSAGE_LENGTH + " characters."));
         }
         EricaReply reply = ericaService.respond(currentUser(principal), session.getId(), text.trim());
-        remember(session, reply);
+        remember(session, principal, reply);
         return ResponseEntity.ok(reply);
     }
 
@@ -79,24 +80,35 @@ public class EricaController {
         if (!Boolean.TRUE.equals(body.get("confirmed"))) {
             return ResponseEntity.badRequest().body(error("Please confirm this change."));
         }
-        Map<String, EricaPendingAction> pending = pendingActions(session);
-        EricaPendingAction action = pending.get(type);
-        if (action == null || !action.getConfirmationId().equals(body.get("confirmationId"))) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(error("That request has expired. Please ask Erica again."));
+        // One confirmation, one change: check-and-consume is serialized per session.
+        synchronized (WebUtils.getSessionMutex(session)) {
+            Map<String, EricaPendingAction> pending = pendingActions(session);
+            EricaPendingAction action = pending.get(type);
+            if (action == null || !action.getConfirmationId().equals(body.get("confirmationId"))
+                    || !action.getUsername().equals(principal.getName())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(error("That request has expired. Please ask Erica again."));
+            }
+            Map<String, EricaPendingAction> previous = new HashMap<>(pending);
+            pending.clear();
+            session.setAttribute(PENDING_ACTIONS, pending);
+            EricaReply reply;
+            try {
+                reply = ericaService.setCardLocked(currentUser(principal), session.getId(), action);
+            } catch (EricaAuditUnavailableException e) {
+                session.setAttribute(PENDING_ACTIONS, previous);
+                throw e;
+            }
+            remember(session, principal, reply);
+            return ResponseEntity.ok(reply);
         }
-        pending.clear();
-        session.setAttribute(PENDING_ACTIONS, pending);
-        EricaReply reply = ericaService.setCardLocked(currentUser(principal), session.getId(), action);
-        remember(session, reply);
-        return ResponseEntity.ok(reply);
     }
 
-    private void remember(HttpSession session, EricaReply reply) {
+    private void remember(HttpSession session, Principal principal, EricaReply reply) {
         if (reply.getAction() != null && reply.getAction().getConfirmationId() != null) {
             Map<String, EricaPendingAction> pending = pendingActions(session);
             pending.put(reply.getAction().getType(), new EricaPendingAction(reply.getAction().getType(),
-                    reply.getAction().getConfirmationId(), reply.getCorrelationId()));
+                    reply.getAction().getConfirmationId(), reply.getCorrelationId(), principal.getName()));
             session.setAttribute(PENDING_ACTIONS, pending);
         }
     }

@@ -33,6 +33,10 @@
             method: method, credentials: 'same-origin', headers: headers,
             body: payload ? JSON.stringify(payload) : undefined
         }).then(function (res) {
+            var isJson = (res.headers.get('Content-Type') || '').indexOf('application/json') !== -1;
+            if (res.ok && (res.redirected || !isJson)) {
+                throw new Error('Your session may have ended. Please refresh the page and sign in again.');
+            }
             return res.json().catch(function () { return {}; }).then(function (data) {
                 if (!res.ok) {
                     var err = new Error(data.error || 'Erica is unavailable right now. Please try again later.');

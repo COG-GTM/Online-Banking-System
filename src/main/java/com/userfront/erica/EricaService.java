@@ -80,7 +80,7 @@ public class EricaService {
         if (intent != EricaIntent.PII_BLOCKED) {
             classification.setInputHash(audit.hashInput(text));
         }
-        classification.setInputRedacted(audit.redact(text, sensitive));
+        classification.setInputRedacted(intent == EricaIntent.PII_BLOCKED ? "[BLOCKED_INPUT]" : audit.redact(text, sensitive));
         classification.setRationaleCodes(match.getRationaleCode());
         classification.setOutcome("SUCCESS");
         classification.setLatencyMs(System.currentTimeMillis() - start);
@@ -118,7 +118,7 @@ public class EricaService {
             response.setLatencyMs(System.currentTimeMillis() - start);
             audit.publish(response);
 
-            stage(user, sessionId, correlationId, intent, response.getEventId(), reply);
+            stage(user, sessionId, correlationId, response.getEventId(), reply);
         }
         reply.setCorrelationId(correlationId);
         return reply;
@@ -173,15 +173,21 @@ public class EricaService {
         }
         reply.chips("Routing number", "Pay a bill");
         reply.setCorrelationId(correlationId);
-        stage(user, sessionId, correlationId, intent, executed.getEventId(), reply);
+        try {
+            stage(user, sessionId, correlationId, executed.getEventId(), reply);
+        } catch (EricaAuditUnavailableException e) {
+            // The card change is committed; without an audited offer, just don't offer the follow-up action.
+            reply.setAction(null);
+        }
         return reply;
     }
 
     /** Records a card action offered to the customer; its event id is the one-time confirmation id. */
-    private void stage(User user, String sessionId, String correlationId, EricaIntent intent, String parentEventId, EricaReply reply) {
+    private void stage(User user, String sessionId, String correlationId, String parentEventId, EricaReply reply) {
         if (reply.getAction() == null) {
             return;
         }
+        EricaIntent intent = EricaIntent.valueOf(reply.getAction().getType());
         EricaAuditEvent staged = audit.newEvent("transaction_staged", intent, correlationId, user.getUsername(), sessionId);
         staged.setParentEventId(parentEventId);
         staged.setOutputRedacted("action=" + reply.getAction().getType() + ";awaiting_customer_confirmation");

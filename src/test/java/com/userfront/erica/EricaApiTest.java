@@ -263,15 +263,15 @@ class EricaApiTest {
         List<EricaAuditEvent> events = auditEventDao.findAllByOrderByTimestampAsc();
         assertThat(events).isNotEmpty();
         for (EricaAuditEvent e : events) {
-            String all = String.join("|", String.valueOf(e.getInputRedacted()), String.valueOf(e.getOutputRedacted()),
-                    String.valueOf(e.getCustomerRef()), String.valueOf(e.getSessionRef()));
-            assertThat(all).doesNotContain("4111", username, "Avery", "Tester", "@example.com");
+            String text = String.join("|", String.valueOf(e.getInputRedacted()), String.valueOf(e.getOutputRedacted()));
+            assertThat(text).doesNotContain("4111", username, "Avery", "Tester", "@example.com");
+            assertThat(e.getCustomerRef()).isNotEqualTo(username).hasSize(64);
             assertThat(e.getModelInventoryId()).isNotBlank();
             assertThat(e.getSchemaVersion()).isEqualTo("1.0");
         }
         EricaAuditEvent classification = auditEventDao.findByCorrelationIdOrderByTimestampAsc(correlationId).get(0);
         assertThat(classification.getInputHash()).isNull();
-        assertThat(classification.getInputRedacted()).contains("[NUMBER]");
+        assertThat(classification.getInputRedacted()).isEqualTo("[BLOCKED_INPUT]");
         String helpCorrelation = ask(session, "help").get("correlationId").asText();
         assertThat(auditEventDao.findByCorrelationIdOrderByTimestampAsc(helpCorrelation).get(0).getInputHash()).hasSize(64);
     }

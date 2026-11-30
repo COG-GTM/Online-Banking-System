@@ -13,7 +13,7 @@ class EricaRedactorTest {
         String out = EricaRedactor.redact("Pat Doe pat.doe@example.com card 4111 1111 1111 1111 for $20",
                 Arrays.asList("Pat", "Doe"));
         assertThat(out).doesNotContain("Pat", "Doe", "example.com", "4111");
-        assertThat(out).contains("[EMAIL]", "[NUMBER]", "$20");
+        assertThat(out).contains("[EMAIL]", "[NUMBER]", "[AMOUNT]").doesNotContain("$20");
     }
 
     @Test
