@@ -9,7 +9,7 @@
     <link href="/css/erica.css" rel="stylesheet"/>
 
     <div id="erica-nudge" class="erica-nudge" hidden="hidden">
-        <button type="button" class="erica-nudge-text" id="erica-nudge-open">I have new insights to share with you.</button>
+        <button type="button" class="erica-nudge-text" id="erica-nudge-open"><span class="erica-nudge-from">Erica</span> I have new insights to share with you.</button>
         <button type="button" class="erica-icon-button erica-nudge-dismiss" id="erica-nudge-dismiss" aria-label="Dismiss Erica message">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -18,9 +18,7 @@
     <button type="button" id="erica-launcher" class="erica-launcher"
             aria-haspopup="dialog" aria-expanded="false" aria-controls="erica-panel"
             aria-label="Open Erica, your virtual financial assistant">
-        <svg class="erica-launcher-open" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-            <path d="M4 5h16v10H9l-5 4z"/>
-        </svg>
+        <span class="erica-mark erica-launcher-open" aria-hidden="true">e</span>
         <svg class="erica-launcher-minimize" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
             <path d="M6 9l6 6 6-6"/>
         </svg>
@@ -30,22 +28,27 @@
     <section id="erica-panel" class="erica-panel" role="dialog" aria-modal="false"
              aria-labelledby="erica-title" hidden="hidden">
         <header class="erica-header">
-            <button type="button" class="erica-icon-button" id="erica-close" aria-label="Close Erica">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-            <h2 id="erica-title" class="erica-title" tabindex="-1">
-                <span class="erica-sr-only">Erica</span>
-                <button type="button" class="erica-pill" id="erica-insights-pill" aria-current="true">Insights</button>
-            </h2>
-            <button type="button" class="erica-icon-button" id="erica-expand" aria-pressed="false" aria-label="Full-height view">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>
-            </button>
+            <div class="erica-identity">
+                <span class="erica-mark" aria-hidden="true">e</span>
+                <h2 id="erica-title" class="erica-title" tabindex="-1">Erica
+                    <span class="erica-subtitle">Your virtual financial assistant</span></h2>
+            </div>
+            <div class="erica-header-controls">
+                <button type="button" class="erica-icon-button" id="erica-expand" aria-pressed="false" aria-label="Full-height view">
+                    <svg class="erica-expand-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>
+                    <svg class="erica-collapse-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg>
+                </button>
+                <button type="button" class="erica-icon-button" id="erica-close" aria-label="Close Erica">
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
         </header>
 
         <div class="erica-body" id="erica-body">
+            <button type="button" class="erica-pill" id="erica-insights-pill" aria-current="true"><span class="erica-pill-dot" aria-hidden="true"></span>Insights</button>
             <div id="erica-home" class="erica-home">
                 <p id="erica-greeting" class="erica-greeting">Hello.</p>
-                <p class="erica-subtle" id="erica-home-intro">Here's what I found for you.</p>
+                <p class="erica-subtle" id="erica-home-intro">I have new insights to share with you.</p>
                 <ul id="erica-insights" class="erica-insights" aria-labelledby="erica-home-intro"></ul>
             </div>
 
@@ -68,7 +71,7 @@
         <footer class="erica-footer">
             <form id="erica-form" class="erica-form" autocomplete="off">
                 <label for="erica-input" class="erica-sr-only">Ask Erica</label>
-                <input id="erica-input" class="erica-input" type="text" maxlength="500" placeholder="What can I help you with?"/>
+                <input id="erica-input" class="erica-input" type="text" maxlength="500" placeholder="Type or ask me something"/>
                 <button type="submit" class="erica-icon-button erica-send" aria-label="Send">
                     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg>
                 </button>

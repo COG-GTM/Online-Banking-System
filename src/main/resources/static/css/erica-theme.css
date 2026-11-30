@@ -1,41 +1,54 @@
 /*
- * Erica on Web theme. Every color, font and size the widget uses is a custom property here,
- * so a different look is a different copy of this file; erica.css only does layout.
- * Default look: "Erica on Web" spec draft v0.1.
+ * Erica on Web theme: look A, "Midnight focus" (dark navy, closest to the original spec).
+ * Every color, font, radius and size the widget uses is a custom property here;
+ * erica.css only does layout, so another look is another copy of this file.
  */
 .erica {
     --erica-font: "Source Sans 3", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --erica-font-size: 15px;
+    --erica-font-size: 14px;
+    --erica-title-size: 17px;
+    --erica-greeting-size: 18px;
+    --erica-small-size: 12px;
 
-    --erica-accent: #cf2230;          /* header, launcher */
-    --erica-on-accent: #ffffff;
-    --erica-surface: #06152f;         /* panel background */
+    --erica-brand-red: #cf2230;        /* launcher and the Erica "e" mark */
+    --erica-on-brand: #ffffff;
+    --erica-surface: #06152f;          /* panel */
     --erica-on-surface: #ffffff;
-    --erica-muted: #c3cde0;
-    --erica-card: #0f2448;
-    --erica-card-border: #2a4170;
-    --erica-link: #9cc2ff;
-    --erica-bubble-erica: #3f6fcb;
-    --erica-on-bubble-erica: #ffffff;
-    --erica-bubble-customer: #3b4a7a;
+    --erica-header-bg: #06152f;
+    --erica-on-header: #ffffff;
+    --erica-line: #435d86;             /* header rule, card and input borders, chips */
+    --erica-muted: #c4d0e7;
+    --erica-card: #102445;
+    --erica-accent: #9cc0ff;           /* View links, chips, pill dot */
+    --erica-bubble-customer: #304d85;
     --erica-on-bubble-customer: #ffffff;
-    --erica-chip-border: #9cc2ff;
-    --erica-input-bg: #ffffff;
-    --erica-on-input: #1d1d1f;
-    --erica-nudge-bg: #ffffff;
-    --erica-on-nudge: #1d1d1f;
-    --erica-badge-bg: #ffffff;
-    --erica-on-badge: #cf2230;
+    --erica-bubble-erica: transparent; /* Erica replies are plain text under an "Erica" label */
+    --erica-on-bubble-erica: #ffffff;
+    --erica-erica-msg-padding: 0;
+    --erica-from-display: flex;
+    --erica-input-bg: #13284a;
+    --erica-on-input: #ffffff;
+    --erica-placeholder: #c4d0e7;
+    --erica-nudge-bg: #06152f;
+    --erica-on-nudge: #ffffff;
+    --erica-badge-bg: #012169;
+    --erica-on-badge: #ffffff;
+    --erica-badge-ring: #ffffff;
+    --erica-primary-bg: #ffffff;
+    --erica-on-primary: #06152f;
     --erica-focus: #ffbf47;
-    --erica-shadow: 0 8px 28px rgba(6, 21, 47, 0.35);
+    --erica-shadow: 0 14px 32px rgba(13, 36, 71, 0.2);
 
     --erica-launcher-size: 64px;
     --erica-edge: 24px;
     --erica-panel-width: 300px;
     --erica-panel-height: 480px;
     --erica-panel-bottom: 96px;
-    --erica-panel-expanded-width: 400px;
+    --erica-panel-expanded-width: 386px;
     --erica-radius: 14px;
-    --erica-bubble-radius: 12px;
+    --erica-card-radius: 7px;
+    --erica-input-radius: 7px;
+    --erica-bubble-radius: 15px 15px 3px 15px;
+    --erica-nudge-radius: 12px;
     --erica-target: 44px;
 }
