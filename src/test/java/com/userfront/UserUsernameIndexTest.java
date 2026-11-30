@@ -7,6 +7,7 @@ import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.sql.DataSource;
 
@@ -28,13 +29,15 @@ class UserUsernameIndexTest {
             for (String table : new String[] {"USER", "user"}) {
                 try (ResultSet rs = metaData.getIndexInfo(null, null, table, false, false)) {
                     while (rs.next()) {
-                        if ("username".equalsIgnoreCase(rs.getString("COLUMN_NAME"))) {
-                            usernameIndexes.add(rs.getString("INDEX_NAME").toLowerCase());
+                        if ("idx_user_username".equalsIgnoreCase(rs.getString("INDEX_NAME"))) {
+                            usernameIndexes.add(rs.getShort("ORDINAL_POSITION") + ":"
+                                    + rs.getString("COLUMN_NAME").toLowerCase(Locale.ROOT)
+                                    + ":nonUnique=" + rs.getBoolean("NON_UNIQUE"));
                         }
                     }
                 }
             }
         }
-        assertThat(usernameIndexes).contains("idx_user_username");
+        assertThat(usernameIndexes).containsExactly("1:username:nonUnique=true");
     }
 }
