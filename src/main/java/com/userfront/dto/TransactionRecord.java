@@ -1,6 +1,7 @@
 package com.userfront.dto;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Date;
 
 import com.userfront.domain.PrimaryTransaction;
@@ -34,12 +35,16 @@ public class TransactionRecord {
 
     public static TransactionRecord of(PrimaryTransaction t) {
         return new TransactionRecord(t.getId(), PRIMARY, t.getDate(), t.getDescription(), t.getType(), t.getStatus(),
-                BigDecimal.valueOf(t.getAmount()), t.getAvailableBalance());
+                money(t.getAmount()), t.getAvailableBalance());
     }
 
     public static TransactionRecord of(SavingsTransaction t) {
         return new TransactionRecord(t.getId(), SAVINGS, t.getDate(), t.getDescription(), t.getType(), t.getStatus(),
-                BigDecimal.valueOf(t.getAmount()), t.getAvailableBalance());
+                money(t.getAmount()), t.getAvailableBalance());
+    }
+
+    private static BigDecimal money(double amount) {
+        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);
     }
 
     public Long getId() {
