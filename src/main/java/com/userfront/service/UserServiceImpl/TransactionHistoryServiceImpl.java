@@ -113,7 +113,7 @@ public class TransactionHistoryServiceImpl implements TransactionHistoryService 
         if (!cell.isEmpty() && "=+-@\t\r".indexOf(cell.charAt(0)) >= 0) {
             cell = "'" + cell;
         }
-        if (cell.contains(",") || cell.contains("\"") || cell.contains("\n") || cell.contains("\r") || !cell.equals(value)) {
+        if (cell.contains(",") || cell.contains(";") || cell.contains("\"") || cell.contains("\n") || cell.contains("\r") || !cell.equals(value)) {
             cell = "\"" + cell.replace("\"", "\"\"") + "\"";
         }
         return cell;
