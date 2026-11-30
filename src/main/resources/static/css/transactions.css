@@ -1,0 +1,18 @@
+.transactions-page {
+	background-color: #ffffff;
+	padding: 20px 25px;
+	margin-bottom: 30px;
+	box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+}
+
+.transactions-title {
+	margin-top: 0;
+}
+
+.transactions-download {
+	margin-top: 4px;
+}
+
+.transactions-actions {
+	padding-top: 25px;
+}

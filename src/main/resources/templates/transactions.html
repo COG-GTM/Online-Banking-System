@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head th:replace="common/header :: common-header"/>
+<body roleId="page-top" data-spy="scroll" data-target=".navbar-fixed-top">
+<head th:replace="common/header :: navbar"/>
+<link href="/css/transactions.css" rel="stylesheet"/>
+
+<div class="container main transactions-page">
+    <div class="row">
+        <div class="col-xs-8">
+            <h2 class="transactions-title">Transactions</h2>
+            <p class="text-muted" id="transactions-summary">
+                Showing <strong th:text="${#lists.size(transactions)}">0</strong>
+                of <strong th:text="${totalCount}">0</strong> transactions
+                <span th:if="${filter.active}">(filtered)</span>
+            </p>
+        </div>
+        <div class="col-xs-4 text-right">
+            <a id="download-csv" class="btn btn-success transactions-download"
+               th:href="@{/transactions/export(account=${filter.account},type=${filter.type},from=${filter.from},to=${filter.to},minAmount=${filter.minAmount},maxAmount=${filter.maxAmount},keyword=${filter.keyword})}">
+                <i class="fa fa-download" aria-hidden="true"></i> Download CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading"><i class="fa fa-filter" aria-hidden="true"></i> Filters</div>
+        <div class="panel-body">
+            <form id="transaction-filters" th:action="@{/transactions}" th:object="${filter}" method="get">
+                <div class="row">
+                    <div class="form-group col-md-2 col-sm-4">
+                        <label for="account">Account</label>
+                        <select class="form-control" id="account" name="account">
+                            <option value="All" th:selected="${#strings.isEmpty(filter.account) or filter.account == 'All'}">All accounts</option>
+                            <option th:each="a : ${accounts}" th:value="${a}" th:text="${a}"
+                                    th:selected="${a == filter.account}">Primary</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-2 col-sm-4">
+                        <label for="type">Type</label>
+                        <select class="form-control" id="type" name="type">
+                            <option value="All" th:selected="${#strings.isEmpty(filter.type) or filter.type == 'All'}">All types</option>
+                            <option th:each="t : ${types}" th:value="${t}" th:text="${t}"
+                                    th:selected="${t == filter.type}">Account</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-2 col-sm-4">
+                        <label for="from">From</label>
+                        <input type="date" class="form-control" id="from" th:field="*{from}"/>
+                    </div>
+                    <div class="form-group col-md-2 col-sm-4">
+                        <label for="to">To</label>
+                        <input type="date" class="form-control" id="to" th:field="*{to}"/>
+                    </div>
+                    <div class="form-group col-md-2 col-sm-4">
+                        <label for="minAmount">Min amount</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="minAmount" th:field="*{minAmount}" placeholder="0.00"/>
+                    </div>
+                    <div class="form-group col-md-2 col-sm-4">
+                        <label for="maxAmount">Max amount</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="maxAmount" th:field="*{maxAmount}" placeholder="Any"/>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group col-md-6 col-sm-8">
+                        <label for="keyword">Description contains</label>
+                        <input type="text" class="form-control" id="keyword" th:field="*{keyword}" placeholder="e.g. deposit, transfer"/>
+                    </div>
+                    <div class="form-group col-md-6 col-sm-4 transactions-actions">
+                        <button type="submit" id="apply-filters" class="btn btn-primary">
+                            <i class="fa fa-search" aria-hidden="true"></i> Apply filters
+                        </button>
+                        <a id="reset-filters" class="btn btn-default" th:href="@{/transactions}">Reset</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(transactions)}" id="transactions-empty" class="alert alert-info">
+        <span th:if="${totalCount == 0}">You don't have any transactions yet.</span>
+        <span th:unless="${totalCount == 0}">No transactions match these filters.</span>
+    </div>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(transactions)}">
+        <table id="transactions-table" class="table table-bordered table-hover table-striped">
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Account</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th class="text-right">Amount</th>
+                <th class="text-right">Available Balance</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${transactions}">
+                <td th:attr="data-order=${t.date == null ? 0 : t.date.time}"
+                    th:text="${t.date == null ? '' : #dates.format(t.date, 'yyyy-MM-dd HH:mm')}">2026-01-01 09:00</td>
+                <td>
+                    <span class="label" th:classappend="${t.account == 'Primary'} ? 'label-info' : 'label-success'"
+                          th:text="${t.account}">Primary</span>
+                </td>
+                <td th:text="${t.description}">Deposit</td>
+                <td th:text="${t.type}">Account</td>
+                <td th:text="${t.status}">Finished</td>
+                <td class="text-right" th:attr="data-order=${t.amount}"
+                    th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                <td class="text-right" th:attr="data-order=${t.availableBalance}"
+                    th:text="${t.availableBalance == null ? '' : #numbers.formatDecimal(t.availableBalance, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div th:replace="common/header :: body-bottom-scripts"/>
+<script>
+    $(document).ready(function() {
+        $('#transactions-table').DataTable({
+            searching: false,
+            order: [ [0, 'desc'] ],
+            pageLength: 25
+        });
+    });
+</script>
+</body>
+</html>
