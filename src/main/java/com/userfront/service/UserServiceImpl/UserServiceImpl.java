@@ -15,6 +15,7 @@ import com.userfront.dao.RoleDao;
 import com.userfront.dao.UserDao;
 import com.userfront.domain.User;
 import com.userfront.domain.security.UserRole;
+import com.userfront.erica.EricaOnboardingService;
 import com.userfront.service.AccountService;
 import com.userfront.service.UserService;
 
@@ -37,6 +38,9 @@ public class UserServiceImpl implements UserService{
     @Autowired
     @Lazy
     private AccountService accountService;
+
+    @Autowired
+    private EricaOnboardingService ericaOnboardingService;
 	
 	public void save(User user) {
         userDao.save(user);
@@ -70,6 +74,7 @@ public class UserServiceImpl implements UserService{
             user.setSavingsAccount(accountService.createSavingsAccount());
 
             localUser = userDao.save(user);
+            ericaOnboardingService.onboard(localUser);
         }
 
         return localUser;

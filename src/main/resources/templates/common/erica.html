@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<body>
+<div th:fragment="erica-widget" id="erica" class="erica"
+     th:attr="data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+    <!-- All Erica colors, type and sizes live in erica-theme.css; swap that file to change the look. -->
+    <link href="/css/erica-theme.css" rel="stylesheet"/>
+    <link href="/css/erica.css" rel="stylesheet"/>
+
+    <div id="erica-nudge" class="erica-nudge" hidden="hidden">
+        <button type="button" class="erica-nudge-text" id="erica-nudge-open">I have new insights to share with you.</button>
+        <button type="button" class="erica-icon-button erica-nudge-dismiss" id="erica-nudge-dismiss" aria-label="Dismiss Erica message">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
+
+    <button type="button" id="erica-launcher" class="erica-launcher"
+            aria-haspopup="dialog" aria-expanded="false" aria-controls="erica-panel"
+            aria-label="Open Erica, your virtual financial assistant">
+        <svg class="erica-launcher-open" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M4 5h16v10H9l-5 4z"/>
+        </svg>
+        <svg class="erica-launcher-minimize" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M6 9l6 6 6-6"/>
+        </svg>
+        <span id="erica-badge" class="erica-badge" aria-hidden="true" hidden="hidden"></span>
+    </button>
+
+    <section id="erica-panel" class="erica-panel" role="dialog" aria-modal="false"
+             aria-labelledby="erica-title" hidden="hidden">
+        <header class="erica-header">
+            <button type="button" class="erica-icon-button" id="erica-close" aria-label="Close Erica">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <h2 id="erica-title" class="erica-title" tabindex="-1">
+                <span class="erica-sr-only">Erica</span>
+                <button type="button" class="erica-pill" id="erica-insights-pill" aria-current="true">Insights</button>
+            </h2>
+            <button type="button" class="erica-icon-button" id="erica-expand" aria-pressed="false" aria-label="Full-height view">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>
+            </button>
+        </header>
+
+        <div class="erica-body" id="erica-body">
+            <div id="erica-home" class="erica-home">
+                <p id="erica-greeting" class="erica-greeting">Hello.</p>
+                <p class="erica-subtle" id="erica-home-intro">Here's what I found for you.</p>
+                <ul id="erica-insights" class="erica-insights" aria-labelledby="erica-home-intro"></ul>
+            </div>
+
+            <ol id="erica-transcript" class="erica-transcript" role="log" aria-live="polite" aria-relevant="additions"
+                aria-label="Conversation with Erica" hidden="hidden"></ol>
+
+            <div id="erica-confirm" class="erica-confirm" role="group" aria-labelledby="erica-confirm-text" hidden="hidden">
+                <p id="erica-confirm-text" class="erica-confirm-text" tabindex="-1"></p>
+                <div class="erica-confirm-actions">
+                    <button type="button" class="erica-button erica-button--primary" id="erica-confirm-yes"></button>
+                    <button type="button" class="erica-button" id="erica-confirm-no">Cancel</button>
+                </div>
+            </div>
+
+            <div id="erica-chips" class="erica-chips" role="group" aria-label="Suggested questions"></div>
+        </div>
+
+        <div id="erica-alert" class="erica-sr-only" role="alert"></div>
+
+        <footer class="erica-footer">
+            <form id="erica-form" class="erica-form" autocomplete="off">
+                <label for="erica-input" class="erica-sr-only">Ask Erica</label>
+                <input id="erica-input" class="erica-input" type="text" maxlength="500" placeholder="What can I help you with?"/>
+                <button type="submit" class="erica-icon-button erica-send" aria-label="Send">
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg>
+                </button>
+            </form>
+            <p class="erica-disclosure">Erica is a virtual financial assistant, not an actual person.</p>
+        </footer>
+    </section>
+
+    <script src="/js/erica.js"></script>
+</div>
+</body>
+</html>
