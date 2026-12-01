@@ -152,6 +152,7 @@ class TransactionServiceImplTest {
         assertThat(tx.getValue().getDescription()).isEqualTo("Between account transfer from savings to primary");
         assertThat(tx.getValue().getType()).isEqualTo("Transfer");
         assertThat(tx.getValue().getAvailableBalance()).isEqualByComparingTo("150");
+        assertThat(tx.getValue().getAmount()).isEqualTo(50);
         assertThat(tx.getValue().getSavingsAccount()).isSameAs(savingsAccount);
         verifyNoInteractions(primaryTransactionDao);
     }
@@ -209,6 +210,7 @@ class TransactionServiceImplTest {
         verify(primaryTransactionDao).save(tx.capture());
         assertThat(tx.getValue().getDescription()).isEqualTo("Transfer to recipient landlord");
         assertThat(tx.getValue().getAvailableBalance()).isEqualByComparingTo("60");
+        assertThat(tx.getValue().getAmount()).isEqualTo(40);
         assertThat(tx.getValue().getPrimaryAccount()).isSameAs(primaryAccount);
         verifyNoInteractions(savingsAccountDao, savingsTransactionDao);
     }
@@ -225,6 +227,7 @@ class TransactionServiceImplTest {
         verify(savingsTransactionDao).save(tx.capture());
         assertThat(tx.getValue().getDescription()).isEqualTo("Transfer to recipient landlord");
         assertThat(tx.getValue().getAvailableBalance()).isEqualByComparingTo("180");
+        assertThat(tx.getValue().getAmount()).isEqualTo(20);
         assertThat(tx.getValue().getSavingsAccount()).isSameAs(savingsAccount);
         verifyNoInteractions(primaryAccountDao, primaryTransactionDao);
     }
