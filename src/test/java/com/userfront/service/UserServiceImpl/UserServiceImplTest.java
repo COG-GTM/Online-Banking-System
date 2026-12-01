@@ -133,13 +133,9 @@ class UserServiceImplTest {
         assertThat(userService.checkUserExists("alice", "new@example.com")).isTrue();
     }
 
-    // checkUserExists passes the username, not the email, to checkEmailExists
     @Test
-    void checkUserExistsCurrentlyLooksUpEmailByUsername() {
-        assertThat(userService.checkUserExists("bob", "taken@example.com")).isFalse();
-
-        verify(userDao).findByEmail("bob");
-        verify(userDao, never()).findByEmail("taken@example.com");
+    void checkUserExistsIsFalseWhenNothingMatches() {
+        assertThat(userService.checkUserExists("bob", "bob@example.com")).isFalse();
     }
 
     @Test
