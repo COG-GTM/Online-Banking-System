@@ -61,6 +61,8 @@ class AdminResourceTest {
 
     private Long appointmentId;
 
+    private Long otherAppointmentId;
+
     @BeforeEach
     void seed() {
         if (userDao.findByUsername(USERNAME) == null) {
@@ -89,15 +91,27 @@ class AdminResourceTest {
             user.setSavingsAccount(savings);
             user = userDao.save(user);
 
-            Appointment appointment = new Appointment();
-            appointment.setDate(new Date());
-            appointment.setLocation("Main branch");
-            appointment.setDescription("Open a savings account");
-            appointment.setUser(user);
-            appointmentId = appointmentDao.save(appointment).getId();
+            otherAppointmentId = saveAppointment(user, "Airport branch", "Card replacement");
+            appointmentId = saveAppointment(user, "Main branch", "Open a savings account");
         } else {
-            appointmentId = appointmentDao.findAll().get(0).getId();
+            otherAppointmentId = findAppointmentId("Airport branch");
+            appointmentId = findAppointmentId("Main branch");
         }
+    }
+
+    private Long saveAppointment(User user, String location, String description) {
+        Appointment appointment = new Appointment();
+        appointment.setDate(new Date());
+        appointment.setLocation(location);
+        appointment.setDescription(description);
+        appointment.setUser(user);
+        return appointmentDao.save(appointment).getId();
+    }
+
+    private Long findAppointmentId(String location) {
+        return appointmentDao.findAll().stream()
+                .filter(a -> location.equals(a.getLocation()))
+                .findFirst().get().getId();
     }
 
     @Test
@@ -163,5 +177,7 @@ class AdminResourceTest {
 
         assertThat(appointmentDao.findById(appointmentId)).get()
                 .extracting(Appointment::isConfirmed).isEqualTo(true);
+        assertThat(appointmentDao.findById(otherAppointmentId)).get()
+                .extracting(Appointment::isConfirmed).isEqualTo(false);
     }
 }
