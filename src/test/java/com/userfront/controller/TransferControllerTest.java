@@ -15,10 +15,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.math.BigDecimal;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MvcResult;
 
 import com.userfront.dao.PrimaryAccountDao;
 import com.userfront.dao.RecipientDao;
@@ -109,13 +112,16 @@ class TransferControllerTest extends ControllerTestSupport {
         mockMvc.perform(get("/transfer/recipient").with(customer()))
                 .andExpect(model().attribute("recipientList", hasSize(1)));
 
-        mockMvc.perform(get("/transfer/recipient/edit").with(customer()).param("recipientName", "Jordan Payee"))
+        MvcResult editForm = mockMvc.perform(get("/transfer/recipient/edit").with(customer()).param("recipientName", "Jordan Payee"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("recipient"))
                 .andExpect(model().attribute("recipient", hasProperty("accountNumber", is("99887766"))))
-                .andExpect(model().attribute("recipientList", hasSize(1)));
+                .andExpect(model().attribute("recipientList", hasSize(1)))
+                .andReturn();
 
-        Long recipientId = recipientDao.findByName("Jordan Payee").getId();
+        Matcher hiddenId = Pattern.compile("name=\"id\" value=\"(\\d+)\"").matcher(editForm.getResponse().getContentAsString());
+        assertThat(hiddenId.find()).as("edit form carries the recipient id").isTrue();
+        Long recipientId = Long.valueOf(hiddenId.group(1));
         mockMvc.perform(post("/transfer/recipient/save").with(customer())
                         .param("id", recipientId.toString())
                         .param("name", "Jordan Payee")
