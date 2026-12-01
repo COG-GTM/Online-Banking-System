@@ -68,6 +68,12 @@ class TransferControllerTest extends ControllerTestSupport {
         User user = currentUser();
         assertThat(user.getPrimaryAccount().getAccountBalance()).isEqualByComparingTo("1125");
         assertThat(user.getSavingsAccount().getAccountBalance()).isEqualByComparingTo("375");
+        assertThat(user.getSavingsAccount().getSavingsTransactionList())
+                .singleElement()
+                .satisfies(t -> {
+                    assertThat(t.getAmount()).isEqualTo(125.0);
+                    assertThat(t.getAvailableBalance()).isEqualByComparingTo("375");
+                });
     }
 
     // TransactionServiceImpl throws "Invalid Transfer"; RequestFilter swallows it and leaves an empty 200
@@ -138,8 +144,16 @@ class TransferControllerTest extends ControllerTestSupport {
                         .param("recipientName", "Jordan Payee").param("accountType", "Primary").param("amount", "300"))
                 .andExpect(redirectedUrl("/userFront"));
 
-        assertThat(currentUser().getPrimaryAccount().getAccountBalance()).isEqualByComparingTo("700");
-        assertThat(currentUser().getSavingsAccount().getAccountBalance()).isEqualByComparingTo("500");
+        User user = currentUser();
+        assertThat(user.getPrimaryAccount().getAccountBalance()).isEqualByComparingTo("700");
+        assertThat(user.getSavingsAccount().getAccountBalance()).isEqualByComparingTo("500");
+        assertThat(user.getPrimaryAccount().getPrimaryTransactionList())
+                .singleElement()
+                .satisfies(t -> {
+                    assertThat(t.getDescription()).isEqualTo("Transfer to recipient Jordan Payee");
+                    assertThat(t.getAmount()).isEqualTo(300.0);
+                });
+        assertThat(user.getSavingsAccount().getSavingsTransactionList()).isEmpty();
     }
 
     @Test
@@ -150,8 +164,16 @@ class TransferControllerTest extends ControllerTestSupport {
                         .param("recipientName", "Jordan Payee").param("accountType", "Savings").param("amount", "200"))
                 .andExpect(redirectedUrl("/userFront"));
 
-        assertThat(currentUser().getPrimaryAccount().getAccountBalance()).isEqualByComparingTo("1000");
-        assertThat(currentUser().getSavingsAccount().getAccountBalance()).isEqualByComparingTo("300");
+        User user = currentUser();
+        assertThat(user.getPrimaryAccount().getAccountBalance()).isEqualByComparingTo("1000");
+        assertThat(user.getSavingsAccount().getAccountBalance()).isEqualByComparingTo("300");
+        assertThat(user.getSavingsAccount().getSavingsTransactionList())
+                .singleElement()
+                .satisfies(t -> {
+                    assertThat(t.getDescription()).isEqualTo("Transfer to recipient Jordan Payee");
+                    assertThat(t.getAmount()).isEqualTo(200.0);
+                });
+        assertThat(user.getPrimaryAccount().getPrimaryTransactionList()).isEmpty();
     }
 
     private void saveRecipient(String name) throws Exception {
