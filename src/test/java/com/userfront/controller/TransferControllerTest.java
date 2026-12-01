@@ -115,6 +115,23 @@ class TransferControllerTest extends ControllerTestSupport {
                 .andExpect(model().attribute("recipient", hasProperty("accountNumber", is("99887766"))))
                 .andExpect(model().attribute("recipientList", hasSize(1)));
 
+        Long recipientId = recipientDao.findByName("Jordan Payee").getId();
+        mockMvc.perform(post("/transfer/recipient/save").with(customer())
+                        .param("id", recipientId.toString())
+                        .param("name", "Jordan Payee")
+                        .param("email", "payee@example.com")
+                        .param("phone", "555-0199")
+                        .param("accountNumber", "11223344")
+                        .param("description", "Rent"))
+                .andExpect(redirectedUrl("/transfer/recipient"));
+
+        flushAndClear();
+        assertThat(recipientDao.findAll()).singleElement()
+                .satisfies(r -> {
+                    assertThat(r.getId()).isEqualTo(recipientId);
+                    assertThat(r.getAccountNumber()).isEqualTo("11223344");
+                });
+
         mockMvc.perform(get("/transfer/recipient/delete").with(customer()).param("recipientName", "Jordan Payee"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("recipient"))
