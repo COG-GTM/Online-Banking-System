@@ -164,6 +164,7 @@ class AccountServiceImplTest {
         verify(transactionService).savePrimaryWithdrawTransaction(tx.capture());
         assertThat(tx.getValue().getDescription()).isEqualTo("Withdraw from Primary Account");
         assertThat(tx.getValue().getAvailableBalance()).isEqualByComparingTo("60");
+        assertThat(tx.getValue().getPrimaryAccount()).isSameAs(primaryAccount);
     }
 
     @Test
@@ -178,6 +179,7 @@ class AccountServiceImplTest {
         verify(transactionService).saveSavingsWithdrawTransaction(tx.capture());
         assertThat(tx.getValue().getDescription()).isEqualTo("Withdraw from savings Account");
         assertThat(tx.getValue().getAvailableBalance()).isEqualByComparingTo("125");
+        assertThat(tx.getValue().getSavingsAccount()).isSameAs(savingsAccount);
     }
 
     @Test
