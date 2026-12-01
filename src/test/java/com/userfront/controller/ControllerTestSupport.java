@@ -76,6 +76,7 @@ abstract class ControllerTestSupport {
     }
 
     protected User currentUser() {
+        flushAndClear();
         return userService.findByUsername(USERNAME);
     }
 }

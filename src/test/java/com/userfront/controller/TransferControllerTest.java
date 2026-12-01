@@ -97,6 +97,7 @@ class TransferControllerTest extends ControllerTestSupport {
     void savedRecipientCanBeListedEditedAndDeleted() throws Exception {
         saveRecipient("Jordan Payee");
 
+        flushAndClear();
         assertThat(recipientDao.findByName("Jordan Payee").getUser().getUsername()).isEqualTo(USERNAME);
 
         mockMvc.perform(get("/transfer/recipient").with(customer()))
@@ -114,6 +115,7 @@ class TransferControllerTest extends ControllerTestSupport {
                 .andExpect(model().attribute("recipientList", empty()))
                 .andExpect(model().attribute("recipient", hasProperty("id", nullValue())));
 
+        flushAndClear();
         assertThat(recipientDao.findByName("Jordan Payee")).isNull();
     }
 

@@ -42,6 +42,7 @@ class AppointmentControllerTest extends ControllerTestSupport {
                         .param("description", "Mortgage consultation"))
                 .andExpect(redirectedUrl("/userFront"));
 
+        flushAndClear();
         List<Appointment> appointments = (List<Appointment>) appointmentDao.findAll();
         assertThat(appointments).hasSize(1);
         Appointment saved = appointments.get(0);
@@ -49,7 +50,7 @@ class AppointmentControllerTest extends ControllerTestSupport {
         assertThat(saved.getLocation()).isEqualTo("Chicago");
         assertThat(saved.getDescription()).isEqualTo("Mortgage consultation");
         assertThat(saved.isConfirmed()).isFalse();
-        assertThat(saved.getDate()).isEqualTo(new SimpleDateFormat("yyyy-MM-dd hh:mm").parse("2027-03-15 10:30"));
+        assertThat(saved.getDate().getTime()).isEqualTo(new SimpleDateFormat("yyyy-MM-dd hh:mm").parse("2027-03-15 10:30").getTime());
     }
 
     // The ParseException is swallowed by RequestFilter, which leaves an empty 200
@@ -62,6 +63,7 @@ class AppointmentControllerTest extends ControllerTestSupport {
                 .andExpect(redirectedUrl(null))
                 .andExpect(content().string(""));
 
+        flushAndClear();
         assertThat(appointmentDao.findAll()).isEmpty();
     }
 }
