@@ -22,7 +22,7 @@ import com.userfront.service.UserService;
 @Transactional
 public class UserServiceImpl implements UserService{
 	
-	private static final Logger LOG = LoggerFactory.getLogger(UserService.class);
+	private static final Logger LOG = LoggerFactory.getLogger(UserServiceImpl.class);
 	
 	@Autowired
 	private UserDao userDao;
@@ -116,8 +116,7 @@ public class UserServiceImpl implements UserService{
     public void disableUser (String username) {
         User user = findByUsername(username);
         user.setEnabled(false);
-        System.out.println(user.isEnabled());
         userDao.save(user);
-        System.out.println(username + " is disabled.");
+        LOG.info("{} is disabled.", username);
     }
 }
