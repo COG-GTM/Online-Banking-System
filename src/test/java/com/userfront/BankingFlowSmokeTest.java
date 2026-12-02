@@ -21,7 +21,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.userfront.dao.PrimaryTransactionDao;
 import com.userfront.dao.RoleDao;
+import com.userfront.dao.SavingsTransactionDao;
 import com.userfront.dao.UserDao;
 import com.userfront.domain.User;
 import com.userfront.domain.security.Role;
@@ -39,6 +41,12 @@ class BankingFlowSmokeTest {
 
     @Autowired
     private UserDao userDao;
+
+    @Autowired
+    private PrimaryTransactionDao primaryTransactionDao;
+
+    @Autowired
+    private SavingsTransactionDao savingsTransactionDao;
 
     @BeforeEach
     void seedUserRole() {
@@ -98,17 +106,35 @@ class BankingFlowSmokeTest {
                         .param("transferFrom", "Primary").param("transferTo", "Savings").param("amount", "200"))
                 .andExpect(redirectedUrl("/userFront"));
 
+        mockMvc.perform(post("/transfer/betweenAccounts").session(session)
+                        .param("transferFrom", "Savings").param("transferTo", "Primary").param("amount", "30"))
+                .andExpect(redirectedUrl("/userFront"));
+
         mockMvc.perform(get("/account/primaryAccount").session(session))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("primaryTransactionList", hasSize(2)));
+                .andExpect(model().attribute("primaryTransactionList", hasSize(3)));
 
         mockMvc.perform(get("/account/savingsAccount").session(session))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("savingsTransactionList", hasSize(1)));
+                .andExpect(model().attribute("savingsTransactionList", hasSize(3)));
 
         User after = userDao.findByUsername("sampleuser");
-        assertThat(after.getPrimaryAccount().getAccountBalance()).isEqualByComparingTo(new BigDecimal("300"));
-        assertThat(after.getSavingsAccount().getAccountBalance()).isEqualByComparingTo(new BigDecimal("250"));
+        assertThat(after.getPrimaryAccount().getAccountBalance()).isEqualByComparingTo(new BigDecimal("330"));
+        assertThat(after.getSavingsAccount().getAccountBalance()).isEqualByComparingTo(new BigDecimal("220"));
+        assertThat(savingsTransactionDao.findAll())
+                .filteredOn(t -> t.getDescription().equals("Between account transfer from Primary to Savings"))
+                .singleElement()
+                .satisfies(t -> {
+                    assertThat(t.getAmount()).isEqualTo(200);
+                    assertThat(t.getAvailableBalance()).isEqualByComparingTo(new BigDecimal("250"));
+                });
+        assertThat(primaryTransactionDao.findAll())
+                .filteredOn(t -> t.getDescription().equals("Between account transfer from Savings to Primary"))
+                .singleElement()
+                .satisfies(t -> {
+                    assertThat(t.getAmount()).isEqualTo(30);
+                    assertThat(t.getAvailableBalance()).isEqualByComparingTo(new BigDecimal("330"));
+                });
 
         mockMvc.perform(get("/logout").session(session))
                 .andExpect(redirectedUrl("/index?logout"));
