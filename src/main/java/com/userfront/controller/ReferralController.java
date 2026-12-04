@@ -22,7 +22,7 @@ public class ReferralController {
                                @RequestParam("friendEmail") String friendEmail,
                                RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("referralSuccess",
-                "Thanks! Your referral to " + friendName + " (" + friendEmail + ") has been sent.");
+                "Thanks! We received your referral for " + friendName + " (" + friendEmail + ").");
         return "redirect:/userFront";
     }
 }
