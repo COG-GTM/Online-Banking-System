@@ -1,10 +1,13 @@
 package com.userfront;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +23,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.FlashMap;
 
 import com.userfront.dao.RoleDao;
 import com.userfront.dao.UserDao;
@@ -84,7 +88,23 @@ class BankingFlowSmokeTest {
 
         mockMvc.perform(get("/userFront").session(session))
                 .andExpect(status().isOk())
-                .andExpect(view().name("userFront"));
+                .andExpect(view().name("userFront"))
+                .andExpect(content().string(containsString("fa fa-users fa-5x")));
+
+        mockMvc.perform(get("/referral").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("referral"));
+
+        FlashMap referralFlash = mockMvc.perform(post("/referral").session(session)
+                        .param("friendName", "Pat Friend").param("friendEmail", "pat.friend@example.com"))
+                .andExpect(redirectedUrl("/userFront"))
+                .andExpect(flash().attributeExists("referralSuccess"))
+                .andReturn().getFlashMap();
+
+        mockMvc.perform(get("/userFront").session(session).flashAttrs(referralFlash))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("alert alert-success")))
+                .andExpect(content().string(containsString("Pat Friend (pat.friend@example.com)")));
 
         mockMvc.perform(post("/account/deposit").session(session)
                         .param("accountType", "Primary").param("amount", "500"))
