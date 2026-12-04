@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head th:replace="common/header :: common-header"/>
+<body roleId="page-top" data-spy="scroll" data-target=".navbar-fixed-top">
+<head th:replace="common/header :: navbar"/>
+<div class="container main">
+    <div class="row">
+        <div class="col-md-6">
+            <h2>Refer a Friend</h2>
+            <form th:action="@{/referral}" method="post">
+                <div class="form-group">
+                    <label for="friendName">1. Your friend's name:</label>
+                    <input type="text" name="friendName" id="friendName" class="form-control" required="required" autofocus="autofocus"/>
+                </div>
+
+                <div class="form-group">
+                    <label for="friendEmail">2. Your friend's email address:</label>
+                    <input type="email" name="friendEmail" id="friendEmail" class="form-control" required="required"/>
+                </div>
+
+                <input type="hidden"
+                       name="${_csrf.parameterName}"
+                       value="${_csrf.token}"/>
+
+                <button class="btn btn-lg btn-primary btn-block" type="submit">Send Referral</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<div th:replace="common/header :: body-bottom-scripts"/>
+
+</body>
+</html>

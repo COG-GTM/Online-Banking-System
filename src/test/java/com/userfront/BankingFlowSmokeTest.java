@@ -1,10 +1,13 @@
 package com.userfront;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,7 +87,17 @@ class BankingFlowSmokeTest {
 
         mockMvc.perform(get("/userFront").session(session))
                 .andExpect(status().isOk())
-                .andExpect(view().name("userFront"));
+                .andExpect(view().name("userFront"))
+                .andExpect(content().string(containsString("Refer a Friend")));
+
+        mockMvc.perform(get("/referral").session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("referral"));
+
+        mockMvc.perform(post("/referral").session(session)
+                        .param("friendName", "Pat Friend").param("friendEmail", "pat.friend@example.com"))
+                .andExpect(redirectedUrl("/userFront"))
+                .andExpect(flash().attributeExists("referralSuccess"));
 
         mockMvc.perform(post("/account/deposit").session(session)
                         .param("accountType", "Primary").param("amount", "500"))
