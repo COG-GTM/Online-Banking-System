@@ -23,6 +23,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.FlashMap;
 
 import com.userfront.dao.RoleDao;
 import com.userfront.dao.UserDao;
@@ -94,10 +95,16 @@ class BankingFlowSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("referral"));
 
-        mockMvc.perform(post("/referral").session(session)
+        FlashMap referralFlash = mockMvc.perform(post("/referral").session(session)
                         .param("friendName", "Pat Friend").param("friendEmail", "pat.friend@example.com"))
                 .andExpect(redirectedUrl("/userFront"))
-                .andExpect(flash().attributeExists("referralSuccess"));
+                .andExpect(flash().attributeExists("referralSuccess"))
+                .andReturn().getFlashMap();
+
+        mockMvc.perform(get("/userFront").session(session).flashAttrs(referralFlash))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("alert alert-success")))
+                .andExpect(content().string(containsString("Pat Friend (pat.friend@example.com)")));
 
         mockMvc.perform(post("/account/deposit").session(session)
                         .param("accountType", "Primary").param("amount", "500"))
