@@ -88,7 +88,7 @@ class BankingFlowSmokeTest {
         mockMvc.perform(get("/userFront").session(session))
                 .andExpect(status().isOk())
                 .andExpect(view().name("userFront"))
-                .andExpect(content().string(containsString("Refer a Friend")));
+                .andExpect(content().string(containsString("fa fa-users fa-5x")));
 
         mockMvc.perform(get("/referral").session(session))
                 .andExpect(status().isOk())
