@@ -1,7 +1,6 @@
 package com.userfront.service.UserServiceImpl;
 
 import java.util.List;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +14,7 @@ import com.userfront.dao.RoleDao;
 import com.userfront.dao.UserDao;
 import com.userfront.domain.User;
 import com.userfront.domain.security.UserRole;
+import com.userfront.form.SignupForm;
 import com.userfront.service.AccountService;
 import com.userfront.service.UserService;
 
@@ -51,20 +51,21 @@ public class UserServiceImpl implements UserService{
     }
     
     
-    public User createUser(User user, Set<UserRole> userRoles) {
-        User localUser = userDao.findByUsername(user.getUsername());
+    public User createUser(SignupForm signupForm) {
+        User localUser = userDao.findByUsername(signupForm.getUsername());
 
         if (localUser != null) {
-            LOG.info("User with username {} already exist. Nothing will be done. ", user.getUsername());
+            LOG.info("User with username {} already exist. Nothing will be done. ", signupForm.getUsername());
         } else {
-            String encryptedPassword = passwordEncoder.encode(user.getPassword());
-            user.setPassword(encryptedPassword);
+            User user = new User();
+            user.setFirstName(signupForm.getFirstName());
+            user.setLastName(signupForm.getLastName());
+            user.setPhone(signupForm.getPhone());
+            user.setEmail(signupForm.getEmail());
+            user.setUsername(signupForm.getUsername());
+            user.setPassword(passwordEncoder.encode(signupForm.getPassword()));
 
-            for (UserRole ur : userRoles) {
-                roleDao.save(ur.getRole());
-            }
-
-            user.getUserRoles().addAll(userRoles);
+            user.getUserRoles().add(new UserRole(user, roleDao.findByName("ROLE_USER")));
 
             user.setPrimaryAccount(accountService.createPrimaryAccount());
             user.setSavingsAccount(accountService.createSavingsAccount());
@@ -76,7 +77,7 @@ public class UserServiceImpl implements UserService{
     }
     
     public boolean checkUserExists(String username, String email){
-        if (checkUsernameExists(username) || checkEmailExists(username)) {
+        if (checkUsernameExists(username) || checkEmailExists(email)) {
             return true;
         } else {
             return false;
