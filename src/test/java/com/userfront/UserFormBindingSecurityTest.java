@@ -92,7 +92,8 @@ class UserFormBindingSecurityTest {
         assertThat(response.getContentAsString())
                 .contains("id=\"username\"")
                 .doesNotContain("paramvictim@example.com")
-                .doesNotContain(victim.getPassword());
+                .doesNotContain(victim.getPassword())
+                .doesNotContain("$2a$12$attackerChosenHash");
 
         User victimAfter = userDao.findById(victim.getUserId()).orElseThrow(AssertionError::new);
         assertThat(victimAfter.getPassword()).isEqualTo(victim.getPassword());
@@ -115,6 +116,7 @@ class UserFormBindingSecurityTest {
                 .param("lastName", "Hacked")
                 .param("phone", "555-0666")
                 .param("email", "hacked1@example.com"));
+        assertThat(userDao.findByUsername("profattacker").getEmail()).isEqualTo("hacked1@example.com");
 
         mockMvc.perform(post("/user/profile").session(session)
                 .param("username", "profvictim")
