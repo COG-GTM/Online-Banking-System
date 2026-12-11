@@ -88,8 +88,9 @@ class UserFormBindingSecurityTest {
                         .param("password", "$2a$12$attackerChosenHashattackerChosenHashattackerChosenHa"))
                 .andReturn().getResponse();
 
-        assertThat(response.getStatus()).isLessThan(500);
+        assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getContentAsString())
+                .contains("id=\"username\"")
                 .doesNotContain("paramvictim@example.com")
                 .doesNotContain(victim.getPassword());
 
