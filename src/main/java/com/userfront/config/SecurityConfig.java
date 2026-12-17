@@ -37,7 +37,6 @@ public class SecurityConfig {
             "/about/**",
             "/contact/**",
             "/error/**/*",
-            "/console/**",
             "/signup"
     };
 
